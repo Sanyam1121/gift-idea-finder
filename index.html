@@ -2,6 +2,9 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="theme-color" content="#d7263d">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gift idea finder</title>
 <meta name="claude:search" content="A gift idea finder for India. You pick who the gift is for, their age, your budget in rupees, the occasion and what they're into, and it suggests matching gift ideas with rough price ranges and why each fits. Bold red gift-wrap look with gold accents. Like a gift guide or present recommendation quiz.">
@@ -71,9 +74,20 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tip{margin:26px 0 10px;padding:16px 18px;border-left:6px solid var(--gold);background:var(--card);border-radius:0 14px 14px 0}
 .note{font-size:13px;color:var(--mute);padding:6px 0 40px}
 .empty{padding:26px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:14px}
+.gt{display:flex;justify-content:space-between;align-items:start;gap:8px}
+.save{min-height:40px;min-width:40px;border-radius:10px;border:1px solid var(--line);background:transparent;font-size:17px;color:var(--mute);flex:none}
+.save[aria-pressed=true]{color:var(--red);border-color:var(--red)}
+.buy{display:flex;flex-wrap:wrap;gap:6px;margin-top:auto;padding-top:4px}
+.buy a{font-size:13px;font-weight:700;color:var(--ink);text-decoration:none;border:1px solid var(--line);border-radius:999px;padding:6px 11px;min-height:34px;display:inline-flex;align-items:center}
+.buy a:hover{border-color:var(--red)}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.ghost{min-height:44px;padding:9px 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);font-weight:700}
+.ghost[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+.wa{display:inline-flex;align-items:center;min-height:44px;padding:9px 16px;border-radius:12px;background:#25d366;color:#06301a;font-weight:800;text-decoration:none}
 </style>
 <section class="wrap">
-  <div class="rh"><h2 id="count">Ideas</h2><button class="btn" id="more">Show different ideas</button></div>
+  <div class="rh"><h2 id="count">Ideas</h2><div class="acts"><button class="ghost" id="slBtn" aria-pressed="false">♥ Shortlist <span id="slCount"></span></button><button class="btn" id="more">Show different ideas</button></div></div>
+  <div id="slShare" style="margin-bottom:14px"></div>
   <div class="gifts" id="gifts"></div>
   <div class="tip" id="tip"></div>
   <p class="note">Prices are rough ranges in rupees. They vary by brand and where you buy.</p>
@@ -152,7 +166,8 @@ const G=[
 
 const TIPS={partner:"Add a handwritten note to anything you give. It makes even a small gift feel big.",friend:"Inside jokes make great gifts. Print one on a mug or write it in the card.",mom:"Moms often say they don't want anything. Pick something that makes her life easier or lets her relax.",dad:"Dads like useful things. Something he'll use daily beats something fancy.",sibling:"Go for something fun over something practical. Add a childhood photo in the card.",kid:"Check the age on toys and kits, and skip anything with tiny parts for young kids.",coworker:"Keep it neutral: food, plants, desk things. Skip clothes, perfume and jewellery."};
 
-let S={who:"friend",age:"a",bud:"2",occ:"bday",int:["tech","music"],seed:0};
+let S={who:"friend",age:"a",bud:"2",occ:"bday",int:["tech","music"],seed:0,sl:[]};
+let showSl=false;
 try{const s=JSON.parse(localStorage.getItem("gif"));if(s&&s.who)S={...S,...s}}catch(e){}
 const save=()=>{try{localStorage.setItem("gif",JSON.stringify(S))}catch(e){}};
 const hash=s=>{let h=5;for(const c of s)h=(h*33+c.charCodeAt(0))>>>0;return h};
@@ -169,23 +184,33 @@ function pick(){
   .sort((a,b)=>b.sc-a.sc||a.r-b.r)
   .slice(0,12);
 }
+const shopQ=n=>encodeURIComponent(n.replace(/\(.*?\)|"/g,"").replace(/\bor\b.*$/,"").trim());
 function render(){
- const list=pick();
- document.getElementById("count").innerHTML=list.length?`<span>${list.length}</span> ideas for them`:"No matches";
+ const list=showSl?G.filter(g=>S.sl.includes(g.n)).map(g=>({g,hit:[],sc:0})):pick();
+ document.getElementById("count").innerHTML=showSl?`<span>${list.length}</span> on your shortlist`:list.length?`<span>${list.length}</span> ideas for them`:"No matches";
+ document.getElementById("slCount").textContent=S.sl.length?`(${S.sl.length})`:"";
+ document.getElementById("slBtn").setAttribute("aria-pressed",showSl);
+ document.getElementById("slShare").innerHTML=showSl&&S.sl.length?`<a class="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent("Gift ideas I'm thinking of:\n"+G.filter(g=>S.sl.includes(g.n)).map(g=>`• ${g.n} (${g.p})`).join("\n")+"\n\nWhich one? 🎁")}">Ask a friend on WhatsApp</a>`:"";
  document.getElementById("gifts").innerHTML=list.length?list.map((x,i)=>{
   const why=[...x.hit.map(h=>Q.int.opts[h]),x.g.f.includes(S.occ)?"Good for "+Q.occ.opts[S.occ].toLowerCase():"",x.g.f.includes("p")?"Personal":""].filter(Boolean);
-  return `<article class="g ${i===0?"top":""}"><h3>${x.g.n}</h3><div class="price">${x.g.p}</div><p>${x.g.l}</p>${why.length?`<div class="why">Why: ${why.join(" · ")}</div>`:""}</article>`}).join(""):`<div class="empty">Nothing fits that exact mix. Try another budget or add an interest.</div>`;
+  const qn=shopQ(x.g.n),diy=/letter/i.test(x.g.n);
+  return `<article class="g ${i===0&&!showSl?"top":""}"><div class="gt"><h3>${x.g.n}</h3><button class="save" data-sl="${x.g.n.replace(/"/g,"&quot;")}" aria-pressed="${S.sl.includes(x.g.n)}" aria-label="Save to shortlist">♥</button></div><div class="price">${x.g.p}</div><p>${x.g.l}</p>${why.length&&!showSl?`<div class="why">Why: ${why.join(" · ")}</div>`:""}
+  ${diy?"":`<div class="buy"><a target="_blank" rel="noopener" href="https://www.amazon.in/s?k=${qn}">Amazon</a><a target="_blank" rel="noopener" href="https://www.flipkart.com/search?q=${qn}">Flipkart</a></div>`}</article>`}).join(""):`<div class="empty">${showSl?"Your shortlist is empty. Tap ♥ on ideas you like.":"Nothing fits that exact mix. Try another budget or add an interest."}</div>`;
  document.getElementById("tip").innerHTML=`<strong>Tip:</strong> ${TIPS[S.who]}`;
  save();
 }
 document.addEventListener("click",e=>{
  const c=e.target.closest(".chip");
- if(c){const {q,v}=c.dataset;if(Q[q].multi)S.int=S.int.includes(v)?S.int.filter(x=>x!==v):[...S.int,v];else{S[q]=v;if(q==="who"&&v==="kid")S.age="k"}drawQs();render();return}
- if(e.target.id==="more"){S.seed++;render()}
+ if(c){showSl=false;const {q,v}=c.dataset;if(Q[q].multi)S.int=S.int.includes(v)?S.int.filter(x=>x!==v):[...S.int,v];else{S[q]=v;if(q==="who"&&v==="kid")S.age="k"}drawQs();render();return}
+ const sv=e.target.closest("[data-sl]");
+ if(sv){const n=sv.dataset.sl;S.sl=S.sl.includes(n)?S.sl.filter(x=>x!==n):[...S.sl,n];render();return}
+ if(e.target.closest("#slBtn")){showSl=!showSl;render();return}
+ if(e.target.id==="more"){showSl=false;S.seed++;render()}
 });
 const h=window.claude?.hot;
 if(h){h.snapshot(()=>S);h.ready(d=>{if(d&&d.who)S={...S,...d};drawQs();render()})}else{drawQs();render()}
 }
 </script>
+<script>try{if("serviceWorker"in navigator&&location.protocol==="https:"&&location.hostname.endsWith("github.io"))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}</script>
 </body>
 </html>
