@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gift idea finder</title>
+<meta name="claude:search" content="A gift idea finder for India. You pick who the gift is for, their age, your budget in rupees, the occasion and what they're into, and it suggests matching gift ideas with rough price ranges and why each fits. Bold red gift-wrap look with gold accents. Like a gift guide or present recommendation quiz.">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8f6,#170b0d);--card:light-dark(#fff,#24121500);--card:light-dark(#fff,#231215);--line:light-dark(#f0d9d3,#3d2227);--ink:light-dark(#22090d,#fbeff0);--mute:light-dark(#7a5a5f,#c2a3a8);--red:#d7263d;--gold:#f5b700}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0;font-weight:800}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:var(--red);color:#fff;position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;top:0;bottom:0;right:14%;width:34px;background:var(--gold)}
+.hero::after{content:"";position:absolute;left:0;right:0;top:62%;height:34px;background:var(--gold);opacity:.9}
+.hero .wrap{position:relative;z-index:1;padding-top:28px;padding-bottom:64px}
+.hero h1{font-size:clamp(36px,6vw,54px)}
+.hero p{margin:8px 0 0;max-width:50ch;font-size:17px}
+</style>
+<header class="hero"><div class="wrap">
+  <h1>Gift idea finder</h1>
+  <p>Stuck on what to give? Answer five quick questions and get ideas that actually fit them and your budget.</p>
+</div></header>
+
+<style>
+.qs{display:grid;gap:14px;margin-top:-34px;position:relative;z-index:2}
+.q{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.q h2{font-size:18px;margin-bottom:10px}
+.q h2 small{font-weight:400;font-size:14px;color:var(--mute);margin-left:6px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:7px 15px;border-radius:999px;border:1.5px solid var(--line);background:transparent;font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:#fff}
+</style>
+<section class="wrap qs">
+  <div class="row">
+    <div class="q"><h2>Who's it for?</h2><div class="chips" id="q-who"></div></div>
+    <div class="q"><h2>Their age</h2><div class="chips" id="q-age"></div></div>
+  </div>
+  <div class="row">
+    <div class="q"><h2>Your budget</h2><div class="chips" id="q-bud"></div></div>
+    <div class="q"><h2>Occasion</h2><div class="chips" id="q-occ"></div></div>
+  </div>
+  <div class="q"><h2>What are they into? <small>pick any</small></h2><div class="chips" id="q-int"></div></div>
+</section>
+
+<style>
+.rh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:10px;padding:30px 0 14px}
+.rh h2{font-size:clamp(26px,4vw,36px)}
+.rh h2 span{color:var(--red)}
+.btn{min-height:44px;padding:9px 18px;border-radius:12px;border:0;background:var(--gold);color:#2a1d00;font-weight:800}
+.gifts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:14px}
+.g{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;position:relative}
+.g.top{border:2px solid var(--gold)}
+.g.top::before{content:"Top pick";position:absolute;top:-11px;left:14px;background:var(--gold);color:#2a1d00;font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px}
+.g h3{font-size:20px}
+.price{font-weight:800;color:var(--red)}
+.g p{margin:0;font-size:15px}
+.why{font-size:13px;color:var(--mute)}
+.tip{margin:26px 0 10px;padding:16px 18px;border-left:6px solid var(--gold);background:var(--card);border-radius:0 14px 14px 0}
+.note{font-size:13px;color:var(--mute);padding:6px 0 40px}
+.empty{padding:26px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:14px}
+</style>
+<section class="wrap">
+  <div class="rh"><h2 id="count">Ideas</h2><button class="btn" id="more">Show different ideas</button></div>
+  <div class="gifts" id="gifts"></div>
+  <div class="tip" id="tip"></div>
+  <p class="note">Prices are rough ranges in rupees. They vary by brand and where you buy.</p>
+</section>
+
+<script>
+{
+const Q={
+ who:{el:"q-who",opts:{partner:"Partner",friend:"Friend",mom:"Mom",dad:"Dad",sibling:"Sibling",kid:"A kid",coworker:"Coworker / boss"}},
+ age:{el:"q-age",opts:{k:"Under 12",t:"13–19",a:"20–35",m:"36–55",s:"55+"}},
+ bud:{el:"q-bud",opts:{1:"Under ₹500",2:"₹500–1,500",3:"₹1,500–5,000",4:"₹5,000+"}},
+ occ:{el:"q-occ",opts:{bday:"Birthday",anni:"Anniversary",fest:"Diwali / festival",rakhi:"Rakhi",wed:"Wedding",thanks:"Thank you"}},
+ int:{el:"q-int",multi:1,opts:{tech:"Tech",fitness:"Fitness",cook:"Cooking & food",books:"Books",fashion:"Fashion",beauty:"Self-care",home:"Home decor",travel:"Travel",music:"Music",gaming:"Games",art:"Art & craft",plants:"Plants",work:"Desk & work",spiritual:"Pooja & tradition"}}
+};
+// [name, budget tiers, interests, ages, price, line, flags(occasions / p=personal / x=too personal for coworkers)]
+const G=[
+["Wireless earbuds","2 3","tech music","t a m","₹1,000–3,000","Used every single day. Pick a known brand with a good case.",""],
+["Smartwatch or fitness band","3","tech fitness","t a m s","₹2,000–5,000","Tracks steps, sleep and heart rate. Great for anyone trying to get fit.",""],
+["Power bank","2","tech travel","t a m","₹800–1,500","Boring but always useful. Go for 10,000 mAh with fast charging.",""],
+["Mechanical keyboard","3","tech gaming work","t a","₹2,500–5,000","A clicky upgrade for gamers and people who type all day.",""],
+["Bluetooth speaker","2 3","music tech","t a m","₹1,200–4,000","Portable and loud, for parties, trips and the bathroom.",""],
+["Noise-cancelling headphones","4","tech music travel","a m","₹6,000–25,000","For commutes, flights and focus. A gift they'll feel daily.",""],
+["Kindle","4","books tech travel","a m s","₹9,000–15,000","Carry a whole library. Easy on the eyes for long reading.",""],
+["A book in their favourite genre","1 2","books","k t a m s","₹300–800","Write a short note on the first page. That's what makes it special.","p"],
+["Kids' storybook set","1 2","books art","k","₹400–1,200","A box set of illustrated stories they can read again and again.",""],
+["Personalised photo album","1 2","","t a m s","₹400–1,500","Fill it with your photos together. Cheap, and they'll keep it forever.","p anni bday"],
+["Photo mug or cushion","1","","t a m s","₹300–600","Print a funny or sweet photo on it. Always gets a reaction.","p bday"],
+["Handwritten letter with a small gift","1","","t a m s","Under ₹500","Write what they mean to you. Often the gift people remember most.","p anni bday x"],
+["\"Open when\" letters","1","","t a","Under ₹300","A bundle of letters: open when sad, open when bored, open on our anniversary.","p anni x partner"],
+["Coffee kit (French press + beans)","2 3","cook home","a m","₹1,200–3,000","For the coffee lover who's still drinking instant.",""],
+["Tea sampler box","2","cook","a m s","₹600–1,500","Assam, Darjeeling, green and masala blends to try.","thanks fest"],
+["Air fryer","4","cook home","a m s","₹5,000–9,000","Crispy snacks with little oil. Gets used a lot.","wed"],
+["Masala dabba (spice box)","2","cook home","a m s","₹600–1,500","A good steel spice box looks great and lasts years.","wed"],
+["Cookbook","1 2","cook books","t a m s","₹400–1,200","Pick one that matches what they love to eat.",""],
+["Yoga mat","2","fitness","t a m s","₹700–1,500","Thick and non-slip. Add a strap for a nicer gift.",""],
+["Resistance bands set","1","fitness","t a m","₹300–600","A full home workout in a small pouch.",""],
+["Gym bag with a shaker","2","fitness","t a","₹800–1,500","For the friend who's always 'going to the gym'.",""],
+["Running shoes","4","fitness","t a m","₹4,000–10,000","Only if you know their size. Or give a voucher.",""],
+["Perfume","3","fashion beauty","t a m s","₹1,500–5,000","A classic. If unsure of their taste, get a discovery set.","x anni"],
+["Leather wallet or belt","2 3","fashion","a m s","₹800–3,000","A safe, useful pick, especially for dads.","x"],
+["Wristwatch","3 4","fashion","t a m s","₹2,000–15,000","Classy and lasting. Match their style: sporty or formal.","anni"],
+["Sunglasses","2 3","fashion travel","t a m","₹800–4,000","Polarised ones are worth the extra money.","x"],
+["Jewellery (pendant, earrings, bracelet)","3 4","fashion","t a m s","₹1,500–15,000","Silver or gold-plated for smaller budgets.","x anni rakhi"],
+["Pashmina shawl","3","fashion","m s","₹2,000–5,000","Warm and elegant, loved by moms and grandparents.","x fest"],
+["Kurta or saree","3","fashion","a m s","₹1,500–5,000","Best for festivals. Know their size and colours first.","x fest rakhi wed"],
+["Self-care hamper","2 3","beauty","t a m s","₹800–3,000","Face masks, bath salts, body butter, a candle. Instant relaxation.","rakhi bday"],
+["Scented candle set","1 2","home beauty","a m s","₹400–1,200","A safe, pretty gift for almost anyone.","thanks fest"],
+["Neck and back massager","3","beauty fitness","m s","₹1,500–4,000","Great for parents who sit or work long hours.",""],
+["Spa or dinner voucher","3","beauty cook travel","a m","₹2,000–5,000","An experience instead of a thing. Perfect for couples.","anni"],
+["Indoor plant in a nice pot","1 2","plants home","a m s","₹300–1,000","Snake plant or money plant. Hard to kill.","thanks fest"],
+["Gardening starter kit","2","plants","k t a m s","₹600–1,500","Seeds, soil, pots and tools to grow their own herbs.",""],
+["Travel backpack","3","travel","t a m","₹2,000–5,000","Laptop sleeve and lots of pockets.",""],
+["Travel kit (neck pillow, organiser, eye mask)","1 2","travel","t a m s","₹500–1,500","Makes long trips more comfortable.",""],
+["Instant camera (Instax)","4","art travel tech","t a","₹5,000–9,000","Prints photos on the spot. Add an extra film pack.","bday"],
+["Sketchbook and art supplies","1 2","art","k t a","₹400–1,500","Good paper and pencils or watercolours.",""],
+["Ukulele","3","music","t a","₹1,800–4,000","Easy to learn, fun to play, and it looks cool.",""],
+["Concert or movie tickets","2 3","music","t a","₹500–4,000","Go together. The memory is the gift.","bday"],
+["Board game","2","gaming","k t a m","₹800–1,500","Codenames, Catan or Uno No Mercy for game nights.",""],
+["Gaming controller or game","3","gaming tech","t a","₹2,000–5,000","Check which console or PC they play on first.",""],
+["LEGO set","2 3 4","gaming art","k t a","₹800–10,000","For kids and grown-ups. Pick a theme they love.","bday"],
+["Remote control car","2","gaming tech","k","₹700–1,500","Always a hit with kids.","bday"],
+["Science or robotics kit","2 3","tech art","k t","₹800–3,000","Fun and they learn something. Check the age on the box.","bday"],
+["1000-piece jigsaw puzzle","1 2","gaming home","t a m s","₹400–1,200","A calm weekend project.",""],
+["Smart speaker (Echo Dot)","3","tech home","a m s","₹3,000–5,000","Music, reminders and news by voice. Parents love it once set up.",""],
+["Laptop stand","2","work tech","a m","₹700–1,500","Better posture for work-from-home.",""],
+["Planner and desk organiser","1 2","work","t a m","₹300–1,200","A nice planner for the year ahead.","thanks"],
+["Premium chocolate box","1 2","cook","k t a m s","₹300–1,200","Simple, loved by everyone, works for any relation.","thanks fest rakhi"],
+["Dry fruit box","2 3","cook","a m s","₹700–3,000","The classic festive gift. Pick a nice box.","fest wed thanks"],
+["Mithai box","1","cook","k t a m s","₹300–800","Kaju katli never fails.","fest rakhi"],
+["Brass diya set","1 2","home spiritual","a m s","₹400–1,500","Beautiful for Diwali and lasts for years.","fest"],
+["Silver coin","3","spiritual","a m s","₹2,000–5,000","A traditional auspicious gift for Diwali and weddings.","fest wed"],
+["Dinner set","4","home cook","a m","₹5,000–10,000","A useful wedding gift every new home needs.","wed"],
+["Cookware set","3","home cook","a m","₹2,500–5,000","Non-stick pans or a pressure cooker set.","wed"],
+["Bedsheet set","2 3","home","a m s","₹1,000–3,000","Good cotton bedsheets with pillow covers.","wed fest"]
+].map(([n,b,i,a,p,l,f])=>({n,b:b.split(" "),i:i?i.split(" "):[],a:a.split(" "),p,l,f:f?f.split(" "):[]}));
+
+const TIPS={partner:"Add a handwritten note to anything you give. It makes even a small gift feel big.",friend:"Inside jokes make great gifts. Print one on a mug or write it in the card.",mom:"Moms often say they don't want anything. Pick something that makes her life easier or lets her relax.",dad:"Dads like useful things. Something he'll use daily beats something fancy.",sibling:"Go for something fun over something practical. Add a childhood photo in the card.",kid:"Check the age on toys and kits, and skip anything with tiny parts for young kids.",coworker:"Keep it neutral: food, plants, desk things. Skip clothes, perfume and jewellery."};
+
+let S={who:"friend",age:"a",bud:"2",occ:"bday",int:["tech","music"],seed:0};
+try{const s=JSON.parse(localStorage.getItem("gif"));if(s&&s.who)S={...S,...s}}catch(e){}
+const save=()=>{try{localStorage.setItem("gif",JSON.stringify(S))}catch(e){}};
+const hash=s=>{let h=5;for(const c of s)h=(h*33+c.charCodeAt(0))>>>0;return h};
+
+function drawQs(){
+ for(const [k,q] of Object.entries(Q)){
+  document.getElementById(q.el).innerHTML=Object.entries(q.opts).map(([v,l])=>`<button class="chip" data-q="${k}" data-v="${v}" aria-pressed="${q.multi?S.int.includes(v):S[k]===v}">${l}</button>`).join("");
+ }
+}
+function pick(){
+ return G.filter(g=>g.b.includes(S.bud)&&g.a.includes(S.age)&&!(S.who==="coworker"&&g.f.includes("x"))&&!(g.f.includes("partner")&&S.who!=="partner"))
+  .map(g=>{const hit=g.i.filter(x=>S.int.includes(x));let sc=hit.length*3+(g.f.includes(S.occ)?2:0)+(g.f.includes("p")&&S.who!=="coworker"?1:0);if(S.who==="kid"&&g.a.length===1&&g.a[0]==="k")sc+=1;return {g,hit,sc,r:(hash(g.n)+S.seed*2654435761)%997}})
+  .filter(x=>x.sc>0||!S.int.length)
+  .sort((a,b)=>b.sc-a.sc||a.r-b.r)
+  .slice(0,12);
+}
+function render(){
+ const list=pick();
+ document.getElementById("count").innerHTML=list.length?`<span>${list.length}</span> ideas for them`:"No matches";
+ document.getElementById("gifts").innerHTML=list.length?list.map((x,i)=>{
+  const why=[...x.hit.map(h=>Q.int.opts[h]),x.g.f.includes(S.occ)?"Good for "+Q.occ.opts[S.occ].toLowerCase():"",x.g.f.includes("p")?"Personal":""].filter(Boolean);
+  return `<article class="g ${i===0?"top":""}"><h3>${x.g.n}</h3><div class="price">${x.g.p}</div><p>${x.g.l}</p>${why.length?`<div class="why">Why: ${why.join(" · ")}</div>`:""}</article>`}).join(""):`<div class="empty">Nothing fits that exact mix. Try another budget or add an interest.</div>`;
+ document.getElementById("tip").innerHTML=`<strong>Tip:</strong> ${TIPS[S.who]}`;
+ save();
+}
+document.addEventListener("click",e=>{
+ const c=e.target.closest(".chip");
+ if(c){const {q,v}=c.dataset;if(Q[q].multi)S.int=S.int.includes(v)?S.int.filter(x=>x!==v):[...S.int,v];else{S[q]=v;if(q==="who"&&v==="kid")S.age="k"}drawQs();render();return}
+ if(e.target.id==="more"){S.seed++;render()}
+});
+const h=window.claude?.hot;
+if(h){h.snapshot(()=>S);h.ready(d=>{if(d&&d.who)S={...S,...d};drawQs();render()})}else{drawQs();render()}
+}
+</script>
+</body>
+</html>
